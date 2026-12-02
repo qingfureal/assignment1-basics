@@ -97,7 +97,8 @@ class RotaryPositionalEmbedding(nn.Module):
 
 
 def softmax(x: Tensor, dim: int) -> Tensor:
-    x = x - x.amax(dim=dim, keepdim=True)
+    # The shift is a constant w.r.t. the softmax output, so no gradient needs to flow through it.
+    x = x - x.amax(dim=dim, keepdim=True).detach()
     e = torch.exp(x)
     return e / e.sum(dim=dim, keepdim=True)
 
@@ -109,7 +110,8 @@ def scaled_dot_product_attention(
     mask: Bool[Tensor, "... q k"] | None = None,
 ) -> Float[Tensor, "... q d_v"]:
     d_k = Q.shape[-1]
-    scores = einsum(Q, K, "... q d, ... k d -> ... q k") / math.sqrt(d_k)
+    # Scale Q (smaller than the score matrix) rather than the scores.
+    scores = einsum(Q * (1.0 / math.sqrt(d_k)), K, "... q d, ... k d -> ... q k")
     if mask is not None:
         scores = scores.masked_fill(~mask, float("-inf"))
     probs = softmax(scores, dim=-1)

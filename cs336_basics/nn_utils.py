@@ -11,7 +11,7 @@ from torch import Tensor
 def cross_entropy(logits: Tensor, targets: Tensor) -> Tensor:
     """Mean of -log softmax(logits)[target] over all leading (batch-like) dims."""
     logits = logits.float()
-    m = logits.amax(dim=-1, keepdim=True)
+    m = logits.amax(dim=-1, keepdim=True).detach()
     shifted = logits - m
     logsumexp = torch.log(torch.exp(shifted).sum(dim=-1))
     target_logit = shifted.gather(-1, targets.unsqueeze(-1)).squeeze(-1)
